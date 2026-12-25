@@ -8,6 +8,7 @@ import {
   mergeDiscoveryMode,
   modelsEndpointUrl,
   type OnboardingState,
+  OPENCODE_GO_PROVIDER_ID,
   type ProviderEntry,
   type SupportedOnboardingProvider,
   WireApiSchema,
@@ -196,6 +197,7 @@ export async function runAddCustomProvider(
   if (
     isSupportedOnboardingProvider(input.id) ||
     input.id === CHATGPT_CODEX_PROVIDER_ID ||
+    input.id === OPENCODE_GO_PROVIDER_ID ||
     cachedConfig?.providers[input.id]?.builtin
   ) {
     throw new CodesignError('Cannot replace a built-in provider', ERROR_CODES.IPC_BAD_INPUT);
@@ -257,7 +259,8 @@ export async function runUpdateProvider(input: UpdateProviderInput): Promise<Onb
     input.requiresApiKey !== undefined &&
     (existing.builtin ||
       isSupportedOnboardingProvider(input.id) ||
-      input.id === CHATGPT_CODEX_PROVIDER_ID) &&
+      input.id === CHATGPT_CODEX_PROVIDER_ID ||
+      input.id === OPENCODE_GO_PROVIDER_ID) &&
     input.requiresApiKey !== !isKeylessProviderAllowed(input.id, existing)
   ) {
     throw new CodesignError(

@@ -31,6 +31,11 @@ import { canonicalInvokeBaseUrl } from './effective-provider-contract';
 import { app, ipcMain, shell } from './electron-runtime';
 import { getLogger } from './logger';
 import { getApiKeyForProvider, getCachedConfig, hasApiKeyForProvider } from './onboarding-ipc';
+import {
+  getOpencodeGoRequestHeaders,
+  getOpencodeTokenStore,
+  withOpencodeGoRequestHeaders,
+} from './opencode-oauth-ipc';
 import { resolveActiveModel } from './provider-settings';
 import { resolveCredentialForProvider } from './resolve-api-key';
 import { normalizeWorkspacePath } from './workspace-path';
@@ -566,9 +571,12 @@ async function resolveUserMemoryConsolidationOptions(
   });
   const apiKey = await resolveCredentialForProvider(active.model.provider, active.allowKeyless, {
     getCodexAccessToken: () => getCodexTokenStore().getValidAccessToken(),
+    getOpencodeGoAccessToken: () => getOpencodeTokenStore().getValidAccessToken(),
+    getOpencodeGoRequestHeaders: () => getOpencodeGoRequestHeaders(),
     getApiKeyForProvider,
     hasApiKeyForProvider,
   });
+  const httpHeaders = await withOpencodeGoRequestHeaders(active.model.provider, active.httpHeaders);
   const baseUrl = canonicalInvokeBaseUrl(active.baseUrl, active.wire);
   return {
     force,
@@ -576,7 +584,7 @@ async function resolveUserMemoryConsolidationOptions(
     apiKey,
     ...(baseUrl !== undefined ? { baseUrl } : {}),
     wire: active.wire,
-    ...(active.httpHeaders !== undefined ? { httpHeaders: active.httpHeaders } : {}),
+    ...(httpHeaders !== undefined ? { httpHeaders } : {}),
     ...(active.reasoningLevel !== undefined ? { reasoningLevel: active.reasoningLevel } : {}),
     ...(active.thinkingLevelMap !== undefined ? { thinkingLevelMap: active.thinkingLevelMap } : {}),
     ...(active.allowKeyless ? { allowKeyless: true } : {}),

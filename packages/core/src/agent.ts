@@ -19,6 +19,7 @@
  *     `text_delta` event.
  */
 
+import { createHash, randomBytes } from 'node:crypto';
 import {
   Agent,
   type AgentEvent,
@@ -36,6 +37,7 @@ import {
   clampToThinkingLevelMap,
   createNativeSearchStream,
   type NativeSearchOptions,
+  opencodeAttributionHeaders,
   type RetryReason,
 } from '@open-codesign/providers';
 import {
@@ -248,6 +250,15 @@ async function generateViaAgentInternal(
     initialApiKey,
     input.thinkingLevelMap,
   );
+  const opencodeSeed = input.sessionId ?? input.workspaceRoot;
+  const opencodeSessionId =
+    opencodeSeed !== undefined && opencodeSeed.length > 0
+      ? createHash('sha256').update(`open-codesign:${opencodeSeed}`).digest('hex')
+      : randomBytes(32).toString('hex');
+  const attributionHeaders = opencodeAttributionHeaders(piModel.baseUrl, opencodeSessionId);
+  if (attributionHeaders !== undefined) {
+    piModel.headers = { ...attributionHeaders, ...(piModel.headers ?? {}) };
+  }
   log.info('[generate] step=resolve_model.ok', { ...ctx, ms: Date.now() - resolveStart });
 
   log.info('[generate] step=build_request', ctx);

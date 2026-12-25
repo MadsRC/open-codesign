@@ -6,6 +6,7 @@
  * Tier 1 implementations: minimum viable. Tier 2 features tracked separately.
  */
 
+import { randomBytes } from 'node:crypto';
 import {
   type ChatMessage,
   CodesignError,
@@ -24,6 +25,7 @@ import {
   shouldForceClaudeCodeIdentity,
 } from './claude-code-compat';
 import { normalizeGeminiModelId } from './gemini-compat';
+import { opencodeAttributionHeaders } from './opencode/headers';
 
 /** Subset of pi-ai's `ThinkingLevel` we expose. Maps directly to its `reasoning`
  * field, which Anthropic adapters translate to extended-thinking effort/budget
@@ -787,6 +789,13 @@ function openAIChatCompatForBaseUrl(
       maxTokensField: 'max_tokens',
     };
   }
+  if (host === 'opencode.ai' || host.endsWith('.opencode.ai')) {
+    return {
+      supportsDeveloperRole: false,
+      supportsStore: false,
+      maxTokensField: 'max_tokens',
+    };
+  }
   if (!supportsOpenAIDeveloperRole(wire, baseUrl)) {
     return { supportsDeveloperRole: false };
   }
@@ -1006,7 +1015,15 @@ export async function complete(
   }
   const costKnown =
     piModel.cost !== undefined && (piModel.cost.input > 0 || piModel.cost.output > 0);
-  if (opts.httpHeaders !== undefined) piOpts.headers = { ...opts.httpHeaders };
+  const attributionHeaders = opencodeAttributionHeaders(
+    baseUrl ?? piModel.baseUrl,
+    randomBytes(32).toString('hex'),
+  );
+  if (attributionHeaders !== undefined) {
+    piOpts.headers = { ...attributionHeaders, ...(opts.httpHeaders ?? {}) };
+  } else if (opts.httpHeaders !== undefined) {
+    piOpts.headers = { ...opts.httpHeaders };
+  }
 
   // Strict OpenAI-Responses gateways (e.g. sub2api-style routers) 400 when
   // they see BOTH a system/developer item in `input[]` AND no top-level
@@ -1219,6 +1236,7 @@ export type {
 export { defaultImageBaseUrl, defaultImageModel, generateImage } from './images';
 export type { NativeSearchOptions, NativeSearchSource, NativeSearchUpdate } from './native-search';
 export { createNativeSearchStream } from './native-search';
+export { isOpencodeBaseUrl, opencodeAttributionHeaders } from './opencode/headers';
 export type {
   BackoffOptions,
   CompleteWithRetryOptions,
@@ -1233,7 +1251,6 @@ export {
   sleepWithAbort,
   withBackoff,
 } from './retry';
-
 export { filterActive } from './skill-injector';
 export type { ValidateResult } from './validate';
 export { pingProvider } from './validate';

@@ -664,6 +664,19 @@
         "modelLabel": "ID do modelo do ChatGPT",
         "modelHelp": "Usa o modelo local do Codex quando disponível. As sugestões vêm do catálogo do aplicativo; o acesso depende da sua conta do ChatGPT. Você pode inserir outro ID e editá-lo depois em Modelos."
       },
+      "opencodeLogin": {
+        "title": "Entrar com OpenCode Go",
+        "description": "Use sua assinatura do OpenCode Go para executar os modelos de programação, sem chave API. Abre o OpenCode no navegador para aprovar o acesso.",
+        "signIn": "Entrar com OpenCode Go",
+        "inProgress": "Navegador aberto. Aprove o acesso e retornaremos automaticamente…",
+        "loggedInBadge": "Conectado ao OpenCode Go",
+        "logout": "Sair",
+        "confirmLogout": "Sair do OpenCode Go?",
+        "loginFailedTitle": "Falha ao entrar no OpenCode Go",
+        "logoutFailedTitle": "Falha ao sair do OpenCode Go",
+        "statusFailedTitle": "Falha ao verificar o status do OpenCode Go",
+        "unknownError": "Erro desconhecido"
+      },
       "addProvider": "Adicionar provedor",
       "addCustom": "Adicionar personalizado",
       "empty": "Nenhum provedor configurado ainda. Adicione um para começar a gerar.",

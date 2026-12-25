@@ -17,6 +17,7 @@ import { makeJudgeVisualParity } from '../judge-visual-parity';
 import { getLogger } from '../logger';
 import { loadMemoryContext } from '../memory-ipc';
 import { getApiKeyForProvider, hasApiKeyForProvider } from '../onboarding-ipc';
+import { getOpencodeTokenStore } from '../opencode-oauth-ipc';
 import { preparePromptContext } from '../prompt-context';
 import { resolveActiveApiKey, resolveCredentialForProvider } from '../resolve-api-key';
 import {
@@ -83,6 +84,7 @@ export function dropCurrentPromptEchoFromChatRows(
 export function resolveActiveApiKeyFromState(providerId: string): Promise<string> {
   return resolveActiveApiKey(providerId, {
     getCodexAccessToken: () => getCodexTokenStore().getValidAccessToken(),
+    getOpencodeGoAccessToken: () => getOpencodeTokenStore().getValidAccessToken(),
     getApiKeyForProvider,
   });
 }
@@ -90,6 +92,7 @@ export function resolveActiveApiKeyFromState(providerId: string): Promise<string
 export function resolveApiKeyForActive(providerId: string, allowKeyless: boolean): Promise<string> {
   return resolveCredentialForProvider(providerId, allowKeyless, {
     getCodexAccessToken: () => getCodexTokenStore().getValidAccessToken(),
+    getOpencodeGoAccessToken: () => getOpencodeTokenStore().getValidAccessToken(),
     getApiKeyForProvider,
     hasApiKeyForProvider,
   });

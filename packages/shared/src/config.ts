@@ -53,6 +53,12 @@ export type WireApi = z.infer<typeof WireApiSchema>;
  */
 export const CHATGPT_CODEX_PROVIDER_ID = 'chatgpt-codex';
 
+/** System-managed provider id for OpenCode Go (OAuth device-code sign-in). */
+export const OPENCODE_GO_PROVIDER_ID = 'opencode-go';
+export const OPENCODE_GO_SERVER_URL = 'https://opencode.ai/console';
+export const OPENCODE_GO_BASE_URL = 'https://opencode.ai/inference/go/openai/v1';
+export const OPENCODE_GO_DEFAULT_MODEL = 'deepseek-v4.1-flash';
+
 // ── Secrets & Base URLs ─────────────────────────────────────────────────────
 
 export const SecretRef = z

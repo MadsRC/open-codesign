@@ -59,6 +59,7 @@ import type {
 } from '../main/connection-ipc';
 import type { ImageGenerationSettingsView } from '../main/image-generation-settings';
 import type { ImageGenerationTestResult } from '../main/image-generation-test';
+import type { OpencodeOAuthStatus } from '../main/opencode-oauth-ipc';
 
 export type {
   ClaudeCodeUserType,
@@ -69,6 +70,7 @@ export type {
   ImageGenerationSettingsView,
   ImageGenerationTestResult,
   ModelsListResponse,
+  OpencodeOAuthStatus,
   PreviewMode,
   TestEndpointResponse,
 };
@@ -744,6 +746,12 @@ const api = {
       ipcRenderer.invoke('codex-oauth:v1:login', model) as Promise<CodexOAuthStatus>,
     cancelLogin: () => ipcRenderer.invoke('codex-oauth:v1:cancel-login') as Promise<boolean>,
     logout: () => ipcRenderer.invoke('codex-oauth:v1:logout') as Promise<CodexOAuthStatus>,
+  },
+  opencodeOAuth: {
+    status: () => ipcRenderer.invoke('opencode-oauth:v1:status') as Promise<OpencodeOAuthStatus>,
+    login: () => ipcRenderer.invoke('opencode-oauth:v1:login') as Promise<OpencodeOAuthStatus>,
+    cancelLogin: () => ipcRenderer.invoke('opencode-oauth:v1:cancel-login') as Promise<boolean>,
+    logout: () => ipcRenderer.invoke('opencode-oauth:v1:logout') as Promise<OpencodeOAuthStatus>,
   },
   connection: {
     test: (input: { provider: SupportedOnboardingProvider; apiKey: string; baseUrl: string }) =>

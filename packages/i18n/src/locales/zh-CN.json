@@ -861,6 +861,19 @@
         "modelLabel": "ChatGPT 模型 ID",
         "modelHelp": "优先使用本机 Codex 的模型配置。候选来自应用的模型目录，是否可用取决于你的 ChatGPT 账号。可输入其他模型 ID，之后也可在 Models 中编辑。"
       },
+      "opencodeLogin": {
+        "title": "使用 OpenCode Go 登录",
+        "description": "使用你的 OpenCode Go 订阅运行其编程模型，无需 API Key。将在浏览器中打开 OpenCode 并等待你批准登录。",
+        "signIn": "使用 OpenCode Go 登录",
+        "inProgress": "已打开浏览器。请在浏览器中批准访问，完成后会自动返回…",
+        "loggedInBadge": "已登录 OpenCode Go",
+        "logout": "退出登录",
+        "confirmLogout": "确定退出 OpenCode Go 登录吗？",
+        "loginFailedTitle": "OpenCode Go 登录失败",
+        "logoutFailedTitle": "OpenCode Go 退出登录失败",
+        "statusFailedTitle": "OpenCode Go 状态检查失败",
+        "unknownError": "未知错误"
+      },
       "addProvider": "添加服务",
       "addCustom": "添加自定义",
       "empty": "还没有配置任何服务，添加一个即可开始生成。",

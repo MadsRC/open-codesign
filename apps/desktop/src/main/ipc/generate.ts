@@ -20,6 +20,7 @@ import {
   deriveResourceStateFromChatRows,
   GeneratePayloadV1,
   ListActiveMessagesInputV1,
+  OPENCODE_GO_PROVIDER_ID,
 } from '@open-codesign/shared';
 import type { BrowserWindow as ElectronBrowserWindow } from 'electron';
 import type { AgentStreamEvent } from '../../preload/index';
@@ -42,6 +43,7 @@ import { resolveGenerationWorkspaceRoot } from '../generation-workspace';
 import { decryptSecret } from '../keychain';
 import { getLogger } from '../logger';
 import { getCachedConfig } from '../onboarding-ipc';
+import { withOpencodeGoRequestHeaders } from '../opencode-oauth-ipc';
 import { readPersisted as readPreferences } from '../preferences-ipc';
 import { runPreview } from '../preview-runtime';
 import { resolveActiveModel } from '../provider-settings';
@@ -358,6 +360,7 @@ export function registerGenerateIpc({ db, getMainWindow }: RegisterGenerateIpcDe
     return generateViaAgent(
       {
         ...input,
+        sessionId: input.sessionId ?? designId,
         ...(referenceOverlay
           ? {
               resolveVirtualRefPath: (mountId: string) =>
@@ -543,6 +546,10 @@ export function registerGenerateIpc({ db, getMainWindow }: RegisterGenerateIpcDe
           const active = resolveActiveModel(cfg, payload.model);
           const allowKeyless = active.allowKeyless;
           const apiKey = await resolveApiKeyForActive(active.model.provider, allowKeyless);
+          const httpHeaders = await withOpencodeGoRequestHeaders(
+            active.model.provider,
+            active.httpHeaders,
+          );
           // Once we've snapped to the canonical active provider, the renderer-supplied
           // baseUrl can no longer be trusted — it may belong to a different (stale)
           // provider. Always use the per-provider baseUrl from cached config, then
@@ -637,7 +644,9 @@ export function registerGenerateIpc({ db, getMainWindow }: RegisterGenerateIpcDe
               inFlightByWorkspace,
             );
             clearTimeoutGuard = await armTimeout(id, controller);
-            const isCodex = active.model.provider === CHATGPT_CODEX_PROVIDER_ID;
+            const usesRefreshableOAuth =
+              active.model.provider === CHATGPT_CODEX_PROVIDER_ID ||
+              active.model.provider === OPENCODE_GO_PROVIDER_ID;
             let capturedMessages: MemoryConversationMessages | null = null;
             let aggressivePruneDetected = false;
             const rawChatRows = chatRowsForDesign(designId);
@@ -667,7 +676,7 @@ export function registerGenerateIpc({ db, getMainWindow }: RegisterGenerateIpcDe
                   history: contextPack.history,
                   model: active.model,
                   apiKey,
-                  ...(isCodex
+                  ...(usesRefreshableOAuth
                     ? { getApiKey: () => resolveActiveApiKeyFromState(active.model.provider) }
                     : {}),
                   attachments: promptContext.attachments,
@@ -685,7 +694,7 @@ export function registerGenerateIpc({ db, getMainWindow }: RegisterGenerateIpcDe
                   initialResourceState: resourceState,
                   ...(baseUrl !== undefined ? { baseUrl } : {}),
                   wire: active.wire,
-                  ...(active.httpHeaders !== undefined ? { httpHeaders: active.httpHeaders } : {}),
+                  ...(httpHeaders !== undefined ? { httpHeaders } : {}),
                   ...(active.reasoningLevel !== undefined
                     ? { reasoningLevel: active.reasoningLevel }
                     : {}),
@@ -741,7 +750,7 @@ export function registerGenerateIpc({ db, getMainWindow }: RegisterGenerateIpcDe
                 apiKey,
                 baseUrl,
                 wire: active.wire,
-                httpHeaders: active.httpHeaders,
+                httpHeaders,
                 reasoningLevel: active.reasoningLevel,
                 thinkingLevelMap: active.thinkingLevelMap,
                 allowKeyless,
@@ -828,6 +837,10 @@ export function registerGenerateIpc({ db, getMainWindow }: RegisterGenerateIpcDe
           const active = resolveActiveModel(cfg, hint);
           const allowKeyless = active.allowKeyless;
           const apiKey = await resolveApiKeyForActive(active.model.provider, allowKeyless);
+          const httpHeaders = await withOpencodeGoRequestHeaders(
+            active.model.provider,
+            active.httpHeaders,
+          );
           const baseUrl = canonicalInvokeBaseUrl(active.baseUrl, active.wire);
           const tlsBypass = resolveTlsBypassFor(cfg, active.model.provider);
 
@@ -901,7 +914,9 @@ export function registerGenerateIpc({ db, getMainWindow }: RegisterGenerateIpcDe
               inFlightByWorkspace,
             );
             clearTimeoutGuard = await armTimeout(id, controller);
-            const isCodex = active.model.provider === CHATGPT_CODEX_PROVIDER_ID;
+            const usesRefreshableOAuth =
+              active.model.provider === CHATGPT_CODEX_PROVIDER_ID ||
+              active.model.provider === OPENCODE_GO_PROVIDER_ID;
             const result = await withTlsBypass(tlsBypass, () =>
               runGenerate(
                 {
@@ -918,7 +933,7 @@ export function registerGenerateIpc({ db, getMainWindow }: RegisterGenerateIpcDe
                   ...(currentDesignName !== undefined ? { currentDesignName } : {}),
                   model: active.model,
                   apiKey,
-                  ...(isCodex
+                  ...(usesRefreshableOAuth
                     ? { getApiKey: () => resolveActiveApiKeyFromState(active.model.provider) }
                     : {}),
                   attachments: promptContext.attachments,
@@ -927,7 +942,7 @@ export function registerGenerateIpc({ db, getMainWindow }: RegisterGenerateIpcDe
                   initialResourceState: resourceState,
                   ...(baseUrl !== undefined ? { baseUrl } : {}),
                   wire: active.wire,
-                  ...(active.httpHeaders !== undefined ? { httpHeaders: active.httpHeaders } : {}),
+                  ...(httpHeaders !== undefined ? { httpHeaders } : {}),
                   ...(active.reasoningLevel !== undefined
                     ? { reasoningLevel: active.reasoningLevel }
                     : {}),
@@ -1014,6 +1029,10 @@ export function registerGenerateIpc({ db, getMainWindow }: RegisterGenerateIpcDe
       });
       const allowKeyless = active.allowKeyless;
       const apiKey = await resolveApiKeyForActive(active.model.provider, allowKeyless);
+      const httpHeaders = await withOpencodeGoRequestHeaders(
+        active.model.provider,
+        active.httpHeaders,
+      );
       const baseUrl = canonicalInvokeBaseUrl(active.baseUrl, active.wire);
       const tlsBypass = resolveTlsBypassFor(cfg, active.model.provider);
       const titleLogger: CoreLogger = {
@@ -1029,7 +1048,7 @@ export function registerGenerateIpc({ db, getMainWindow }: RegisterGenerateIpcDe
             apiKey,
             ...(baseUrl !== undefined ? { baseUrl } : {}),
             wire: active.wire,
-            ...(active.httpHeaders !== undefined ? { httpHeaders: active.httpHeaders } : {}),
+            ...(httpHeaders !== undefined ? { httpHeaders } : {}),
             ...(active.reasoningLevel !== undefined
               ? { reasoningLevel: active.reasoningLevel }
               : {}),

@@ -296,6 +296,8 @@ export interface GenerateInput {
   wire?: WireApi | undefined;
   /** v3 extra HTTP headers merged into the outbound request (gateway auth). */
   httpHeaders?: Record<string, string> | undefined;
+  /** Stable conversation identifier used for provider session affinity headers. */
+  sessionId?: string | undefined;
   allowKeyless?: boolean | undefined;
   /**
    * Per-call reasoning level override. Typically sourced from
@@ -406,6 +408,7 @@ export interface ApplyCommentInput {
   baseUrl?: string | undefined;
   wire?: WireApi | undefined;
   httpHeaders?: Record<string, string> | undefined;
+  sessionId?: string | undefined;
   allowKeyless?: boolean | undefined;
   /** @see GenerateInput.reasoningLevel */
   reasoningLevel?: ReasoningLevel | undefined;

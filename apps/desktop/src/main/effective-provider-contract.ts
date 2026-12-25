@@ -12,6 +12,7 @@ import {
   type ModelsProbeRelation,
   modelsEndpointUrl,
   modelsProbeRelationForProvider,
+  OPENCODE_GO_PROVIDER_ID,
   type WireApi,
 } from '@open-codesign/shared';
 import { buildAuthHeadersForWire } from './auth-headers';
@@ -175,7 +176,7 @@ export async function resolveEffectiveInvokeContract(input: {
       provider: cfg.activeProvider,
       modelId: cfg.activeModel,
     };
-    const active = resolveActiveModel(cfg, hint);
+    const active = await withOpencodeGoHeaders(resolveActiveModel(cfg, hint), creds);
     const apiKey = await resolveCredentialForProvider(
       active.model.provider,
       active.allowKeyless,
@@ -190,9 +191,24 @@ export async function resolveEffectiveInvokeContract(input: {
       ERROR_CODES.IPC_BAD_INPUT,
     );
   }
-  const resolved = resolveProviderModel(cfg, providerId);
+  const resolved = await withOpencodeGoHeaders(resolveProviderModel(cfg, providerId), creds);
   const apiKey = await resolveCredentialForProvider(providerId, resolved.allowKeyless, creds);
   return buildEffectiveProviderContract(resolved, apiKey, false);
+}
+
+async function withOpencodeGoHeaders<T extends ProviderModelResolution>(
+  resolved: T,
+  creds: ResolveCredentialForProviderDeps,
+): Promise<T> {
+  if (
+    resolved.model.provider !== OPENCODE_GO_PROVIDER_ID ||
+    creds.getOpencodeGoRequestHeaders === undefined
+  ) {
+    return resolved;
+  }
+  const authHeaders = await creds.getOpencodeGoRequestHeaders();
+  const httpHeaders = { ...(resolved.httpHeaders ?? {}), ...authHeaders };
+  return Object.keys(httpHeaders).length > 0 ? ({ ...resolved, httpHeaders } as T) : resolved;
 }
 
 export function connectionErrorFromUnknown(err: unknown): ConnectionTestError {

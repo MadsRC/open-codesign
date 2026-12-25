@@ -6,6 +6,7 @@ import {
   ERROR_CODES,
   isSupportedOnboardingProvider,
   type ModelRef,
+  OPENCODE_GO_PROVIDER_ID,
   PROVIDER_SHORTLIST,
   type ProviderEntry,
   type ProviderModelDiscoveryMode,
@@ -296,6 +297,35 @@ function providerModelFromEntry(
       );
     }
   }
+  // OpenCode Go OAuth tokens may only be sent to OpenCode's own Go endpoint,
+  // even if someone edits the persisted config row by hand.
+  if (providerId === OPENCODE_GO_PROVIDER_ID) {
+    let endpoint: URL | undefined;
+    try {
+      endpoint = new URL(entry.baseUrl);
+    } catch {
+      // Invalid endpoints are rejected below.
+    }
+    const path = endpoint?.pathname.replace(/\/+$/, '');
+    const officialEndpoint =
+      endpoint?.origin === 'https://opencode.ai' &&
+      (path === '/inference/go/openai/v1' || path === '/zen/go/v1') &&
+      endpoint.username === '' &&
+      endpoint.password === '' &&
+      endpoint.search === '' &&
+      endpoint.hash === '';
+    if (
+      entry.wire !== 'openai-chat' ||
+      !officialEndpoint ||
+      entry.tlsRejectUnauthorized === true ||
+      Object.keys(entry.queryParams ?? {}).length > 0
+    ) {
+      throw new CodesignError(
+        'OpenCode Go sign-in requires the official Go endpoint and OpenAI Chat wire. Sign out and sign in again to repair it.',
+        ERROR_CODES.IPC_BAD_INPUT,
+      );
+    }
+  }
   if (Object.keys(entry.queryParams ?? {}).length > 0) {
     throw new CodesignError(
       'This provider configures query parameters that the runtime transport cannot send. Remove queryParams or use supported HTTP headers before testing or generating.',
@@ -303,9 +333,10 @@ function providerModelFromEntry(
     );
   }
   const allowKeyless = isKeylessProviderAllowed(providerId, entry);
-  // ChatGPT credentials live in the refreshable OAuth store, not config.secrets.
+  // ChatGPT and OpenCode Go credentials live in refreshable OAuth stores, not config.secrets.
   if (
     providerId !== CHATGPT_CODEX_PROVIDER_ID &&
+    providerId !== OPENCODE_GO_PROVIDER_ID &&
     cfg.secrets[providerId] === undefined &&
     !allowKeyless
   ) {

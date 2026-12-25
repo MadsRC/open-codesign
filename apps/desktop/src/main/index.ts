@@ -29,6 +29,7 @@ import {
 } from './navigation-policy';
 import { loadConfigOnBoot, registerOnboardingIpc } from './onboarding-ipc';
 import { isAllowedExternalUrl } from './open-external';
+import { registerOpencodeOAuthIpc } from './opencode-oauth-ipc';
 import {
   applyProxyConfig,
   readPersisted as readPreferences,
@@ -367,6 +368,7 @@ if (!IS_VITEST) {
       registerConnectionIpc();
       registerOnboardingIpc();
       registerCodexOAuthIpc();
+      registerOpencodeOAuthIpc();
       registerPreferencesIpc();
       registerMemoryIpc();
       registerImageGenerationSettingsIpc();

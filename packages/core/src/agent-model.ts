@@ -138,6 +138,13 @@ function openAIChatCompatForBaseUrl(
       maxTokensField: 'max_tokens',
     };
   }
+  if (host === 'opencode.ai' || host.endsWith('.opencode.ai')) {
+    return {
+      supportsDeveloperRole: false,
+      supportsStore: false,
+      maxTokensField: 'max_tokens',
+    };
+  }
   if (!supportsOpenAIDeveloperRole(wire, baseUrl)) {
     return { supportsDeveloperRole: false };
   }

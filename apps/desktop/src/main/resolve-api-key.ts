@@ -1,4 +1,9 @@
-import { CHATGPT_CODEX_PROVIDER_ID, CodesignError, ERROR_CODES } from '@open-codesign/shared';
+import {
+  CHATGPT_CODEX_PROVIDER_ID,
+  CodesignError,
+  ERROR_CODES,
+  OPENCODE_GO_PROVIDER_ID,
+} from '@open-codesign/shared';
 
 /**
  * Abstract dependencies of `resolveActiveApiKey` so unit tests can stub the
@@ -8,6 +13,8 @@ import { CHATGPT_CODEX_PROVIDER_ID, CodesignError, ERROR_CODES } from '@open-cod
 export interface ResolveActiveApiKeyDeps {
   /** Returns a fresh ChatGPT OAuth bearer token. Throws when not signed in. */
   getCodexAccessToken: () => Promise<string>;
+  /** Returns a fresh OpenCode Go OAuth bearer token. Throws when not signed in. */
+  getOpencodeGoAccessToken?: (() => Promise<string>) | undefined;
   /** Returns the stored API key for the given provider. Throws when missing. */
   getApiKeyForProvider: (providerId: string) => string;
 }
@@ -15,6 +22,8 @@ export interface ResolveActiveApiKeyDeps {
 export interface ResolveCredentialForProviderDeps extends ResolveActiveApiKeyDeps {
   /** True when config has a persisted secret row for this provider. */
   hasApiKeyForProvider: (providerId: string) => boolean;
+  /** Extra request headers bound to the OpenCode Go sign-in (workspace id). */
+  getOpencodeGoRequestHeaders?: (() => Promise<Record<string, string>>) | undefined;
 }
 
 /**
@@ -40,6 +49,24 @@ export async function resolveActiveApiKey(
     } catch (err) {
       throw new CodesignError(
         err instanceof Error ? err.message : 'ChatGPT subscription not signed in',
+        ERROR_CODES.PROVIDER_AUTH_MISSING,
+        { cause: err },
+      );
+    }
+  }
+  if (providerId === OPENCODE_GO_PROVIDER_ID) {
+    if (deps.getOpencodeGoAccessToken === undefined) {
+      throw new CodesignError(
+        'OpenCode Go is not signed in. Sign in from Settings > Models.',
+        ERROR_CODES.PROVIDER_AUTH_MISSING,
+      );
+    }
+    try {
+      return await deps.getOpencodeGoAccessToken();
+    } catch (err) {
+      if (err instanceof CodesignError) throw err;
+      throw new CodesignError(
+        err instanceof Error ? err.message : 'OpenCode Go not signed in',
         ERROR_CODES.PROVIDER_AUTH_MISSING,
         { cause: err },
       );
@@ -73,6 +100,7 @@ export async function resolveCredentialForProvider(
   if (
     allowKeyless &&
     providerId !== CHATGPT_CODEX_PROVIDER_ID &&
+    providerId !== OPENCODE_GO_PROVIDER_ID &&
     !deps.hasApiKeyForProvider(providerId)
   ) {
     return '';

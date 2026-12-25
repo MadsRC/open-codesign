@@ -39,6 +39,7 @@ import {
 } from './effective-provider-contract';
 import { ipcMain } from './electron-runtime';
 import { getApiKeyForProvider, getCachedConfig, hasApiKeyForProvider } from './onboarding-ipc';
+import { getOpencodeGoRequestHeaders, getOpencodeTokenStore } from './opencode-oauth-ipc';
 import { isKeylessProviderAllowed } from './provider-settings';
 import { withTlsBypass } from './tls-override';
 
@@ -520,6 +521,8 @@ export interface ActiveProviderCredentials {
 function invokeCredentialDeps() {
   return {
     getCodexAccessToken: () => getCodexTokenStore().getValidAccessToken(),
+    getOpencodeGoAccessToken: () => getOpencodeTokenStore().getValidAccessToken(),
+    getOpencodeGoRequestHeaders: () => getOpencodeGoRequestHeaders(),
     getApiKeyForProvider,
     hasApiKeyForProvider,
   };

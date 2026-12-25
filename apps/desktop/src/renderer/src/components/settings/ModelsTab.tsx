@@ -13,6 +13,7 @@ import { recordAction } from '../../lib/action-timeline';
 import { useCodesignStore } from '../../store';
 import { AddCustomProviderModal } from '../AddCustomProviderModal';
 import { ChatgptLoginCard } from '../ChatgptLoginCard';
+import { OpencodeLoginCard } from '../OpencodeLoginCard';
 import {
   cleanIpcError,
   ImportBanner,
@@ -797,6 +798,7 @@ export function ModelsTab() {
       )}
 
       <div className="space-y-[var(--space-3)]">
+        <OpencodeLoginCard onStatusChange={reloadRows} />
         <ChatgptLoginCard onStatusChange={reloadRows} />
         {cpaDetection === 'available' && (
           <LocalCpaImportCard
